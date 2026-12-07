@@ -1,0 +1,8 @@
+# Python 3.11 - 3.13
+flask>=3.0
+pocket-tts==4.0.1       # Kyutai Pocket TTS: local neural voices (pulls in torch, CPU build)
+EbookLib>=0.18
+beautifulsoup4>=4.12
+pypdf>=4.0
+imageio-ffmpeg>=0.5     # bundled ffmpeg fallback if ffmpeg is not on PATH
+numpy>=2

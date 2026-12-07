@@ -3,285 +3,367 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kenkui Audiobook Studio</title>
+  <title>Kenkui Studio: Multi-Voice Audiobooks</title>
+  <meta name="description" content="Turn EPUB and PDF books into multi-voice MP3 audiobooks, entirely on your own machine." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111114'/%3E%3Crect x='7' y='9' width='4' height='16' rx='1' fill='%23e39bb5'/%3E%3Crect x='12.5' y='6' width='4' height='19' rx='1' fill='%23d8a24a'/%3E%3Crect x='18' y='8' width='4' height='17' rx='1' fill='%23b5533c'/%3E%3Crect x='23' y='11' width='2.5' height='14' rx='1' fill='%23a78bfa'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;0,900;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/lenis.css" />
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
-  <!-- Subtle Page Watermark -->
-  <svg class="page-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-  </svg>
+<body class="is-loading">
+  <div class="glow glow-a" aria-hidden="true"></div>
+  <div class="glow glow-b" aria-hidden="true"></div>
 
-  <div class="page-shell">
-    <header class="masthead">
-      <div class="masthead-brand">Kenkui Press</div>
-      <div class="masthead-meta">Multi-Voice AI Synthesis</div>
-    </header>
+  <!-- Custom cursor (desktop only) -->
+  <div class="cursor" aria-hidden="true"><div class="cursor-ring"></div><div class="cursor-dot"></div></div>
 
-    <!-- Hero Section -->
-    <section class="hero-grid">
-      <div class="hero-left">
-        <div class="hero-left-row">
-          <div>
-            <div class="hero-kicker">Welcome to Kenkui Press</div>
-            <h1 class="hero-title">AI Audiobook Generator</h1>
-            <p class="hero-subtitle">
-              Bring your favorite EPUB and PDF stories to life with rich, multi-character narration.
-            </p>
-          </div>
-          <!-- Minimalist Speaker + Soundwave Illustration -->
-          <svg class="hero-speaker-graphic" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="38" cy="42" r="14" />
-            <path d="M16 92c0-14 10-24 22-24s22 10 22 24" />
-            <path d="M68 48c6 6 6 18 0 24" />
-            <path d="M80 38c11 11 11 33 0 44" />
-            <path d="M92 28c16 16 16 48 0 64" />
-          </svg>
-        </div>
-      </div>
-
-      <aside class="hero-right" aria-hidden="true">
-        <!-- Subtle Waveform Background -->
-        <svg class="hero-right-bg" viewBox="0 0 400 300" preserveAspectRatio="none" fill="none" stroke="white" stroke-width="1.5">
-          <path d="M0 150 Q 25 90, 50 150 T 100 150 T 150 150 T 200 150 T 250 150 T 300 150 T 350 150 T 400 150" />
-          <path d="M0 150 Q 25 40, 50 150 T 100 150 T 150 150 T 200 150 T 250 150 T 300 150 T 350 150 T 400 150" />
-          <path d="M0 150 Q 25 210, 50 150 T 100 150 T 150 150 T 200 150 T 250 150 T 300 150 T 350 150 T 400 150" />
-        </svg>
-        <div class="book-spine-tag">Vol. I &mdash; Manuscript to M4B</div>
-        <div class="book-folio">
-          Cast &amp; Voice
-          <span>Edition</span>
-        </div>
-        <div class="book-colophon">
-          <span>Every Voice</span>
-          <span>Every Chapter</span>
-        </div>
-      </aside>
-    </section>
-
-    <!-- 1. File Upload Slot -->
-    <section class="upload-section">
-      <div class="upload-area" id="uploadArea">
-        <h2 class="upload-heading">Upload Your Book</h2>
-        <p class="upload-sub">Drop an <strong>.epub</strong> or <strong>.pdf</strong> file here, or select from disk</p>
-        <input type="file" id="fileInput" accept=".epub,.pdf" />
-        <button type="button" class="btn" id="chooseBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          Choose File
-        </button>
-      </div>
-      <div class="status" id="uploadStatus">No manuscript loaded.</div>
-    </section>
-
-    <!-- 2. Character Voice Assignment & 3. Generate Audiobook -->
-    <div class="workspace-grid">
-      <section class="card-editorial hidden" id="charactersCard">
-        <h2 class="section-title">Assign Character Voices</h2>
-        <div class="notice" id="noticeBanner"></div>
-        <div id="characterList"></div>
-        <div class="status" id="previewStatus"></div>
-        <audio id="previewAudio" class="hidden" controls style="width: 100%; margin-top: 1rem;"></audio>
-      </section>
-
-      <section class="card-dark hidden" id="generateCard">
-        <h2 class="section-title">Generate Audiobook</h2>
-        <p style="font-size: 0.9rem; color: #a3a3a3; margin-bottom: 1.5rem;">
-          Compile the assigned character voices into a single M4B audiobook file.
-        </p>
-        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-          <button type="button" class="btn btn-light" id="generateBtn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5 3 19 12 5 21 5 3" />
-            </svg>
-            Generate Audiobook (.m4b)
-          </button>
-          <div class="download-box" id="downloadBox">
-            <span id="downloadLabel" style="font-size: 0.85rem; color: #a3a3a3;">Ready:</span>
-            <a id="downloadLink" href="#" download>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              Download M4B
-            </a>
-          </div>
-        </div>
-        <div class="status" id="generateStatus">Ready to compile your M4B audiobook.</div>
-      </section>
-    </div>
+  <!-- Intro curtain: book spines -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <div class="intro-bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="intro-word">Kenkui</div>
   </div>
 
-  <script>
-    let currentBookId = null;
-    let availableVoices = [];
+  <!-- Navigation -->
+  <header class="nav">
+    <nav class="steps" aria-label="Steps">
+      <a href="#upload" data-scroll-to="#upload" data-step="upload"><span>01</span>Upload</a>
+      <a href="#bookCard" data-scroll-to="#bookCard" data-step="bookCard" class="is-locked"><span>02</span>Chapters</a>
+      <a href="#charactersCard" data-scroll-to="#charactersCard" data-step="charactersCard" class="is-locked"><span>03</span>Cast</a>
+      <a href="#generateCard" data-scroll-to="#generateCard" data-step="generateCard" class="is-locked"><span>04</span>Render</a>
+    </nav>
+    <a href="#top" class="brand" data-scroll-to="#top" aria-label="Kenkui Studio, back to top">
+      <span class="brand-dots"><i></i><i></i></span>
+      <span class="brand-word">KK</span>
+    </a>
+    <div class="nav-right">
+      <div class="engine-pill" id="engineStatus" data-state="loading" title="Local voice engine">
+        <span class="pulse"></span><span class="engine-label">Warming up voices</span>
+      </div>
+      <button type="button" class="nav-cta" data-scroll-to="#upload">
+        Upload
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </button>
+    </div>
+  </header>
 
-    const fileInput = document.getElementById("fileInput");
-    const chooseBtn = document.getElementById("chooseBtn");
-    const uploadArea = document.getElementById("uploadArea");
-    const uploadStatus = document.getElementById("uploadStatus");
-    const charactersCard = document.getElementById("charactersCard");
-    const noticeBanner = document.getElementById("noticeBanner");
-    const characterList = document.getElementById("characterList");
-    const previewStatus = document.getElementById("previewStatus");
-    const previewAudio = document.getElementById("previewAudio");
-    const generateCard = document.getElementById("generateCard");
-    const generateBtn = document.getElementById("generateBtn");
-    const generateStatus = document.getElementById("generateStatus");
-    const downloadBox = document.getElementById("downloadBox");
-    const downloadLink = document.getElementById("downloadLink");
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <canvas id="heroWave" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <div class="mega" aria-hidden="true">
+          <span class="mega-letter">B</span>
+          <span class="mega-letter mega-o"><i class="umlaut"><b></b><b></b></i>O</span>
+          <span class="shelf">
+            <span class="spine s1"><em>Read every chapter</em></span>
+            <span class="spine s2"><em>Find the speakers</em><small>01</small></span>
+            <span class="spine s3"><em>Cast the voices</em><small>21</small></span>
+            <span class="spine s4"><em>.mp3</em></span>
+            <span class="spine s5"><em>Press play</em></span>
+          </span>
+          <span class="mega-letter">O</span>
+          <span class="mega-letter">K</span>
+        </div>
 
-    chooseBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      fileInput.click();
-    });
-    uploadArea.addEventListener("click", () => fileInput.click());
+        <div class="hero-rule"><span class="hero-rule-fill"></span></div>
 
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files[0];
-      if (!file) return;
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow reveal-up"><span class="eyebrow-dot"></span>Multi-voice audiobook studio · runs on your machine</div>
+            <h1 class="hero-title" id="heroTitle">Every book deserves a&nbsp;full&nbsp;cast.</h1>
+          </div>
+          <div class="hero-side">
+            <p class="hero-sub reveal-up">
+              Drop in an EPUB or PDF. Kenkui finds who's speaking, gives every character their own neural voice,
+              and hands back a chaptered MP3 that plays anywhere.
+            </p>
+            <div class="hero-cta reveal-up">
+              <button type="button" class="btn btn-light magnetic" data-scroll-to="#upload">
+                <span>Upload a book</span>
+                <i class="btn-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></i>
+              </button>
+              <button type="button" class="btn btn-ghost magnetic" data-scroll-to="#how"><span>How it works</span></button>
+            </div>
+          </div>
+        </div>
 
-      uploadStatus.textContent = `Uploading and analyzing "${file.name}"...`;
-      downloadBox.style.display = "none";
-      generateStatus.textContent = "";
+        <dl class="hero-stats reveal-up">
+          <div><dt><span data-count="21">0</span></dt><dd>neural voices</dd></div>
+          <div><dt>100%</dt><dd>local &amp; private</dd></div>
+          <div><dt>.mp3</dt><dd>chapters + cover art</dd></div>
+        </dl>
+      </div>
+    </section>
 
-      const formData = new FormData();
-      formData.append("file", file);
+    <!-- Bento: how it works -->
+    <section class="how" id="how">
+      <div class="section-head">
+        <span class="kicker">The process</span>
+        <h2 class="display split-reveal">From manuscript to performance in three moves.</h2>
+      </div>
 
-      try {
-        const res = await fetch("/api/upload", { method: "POST", body: formData });
-        const data = await res.json();
-        if (!res.ok) {
-          uploadStatus.textContent = `Error: ${data.error || "Upload failed"}`;
-          return;
-        }
+      <div class="how-grid bento">
+        <!-- col 1 -->
+        <article class="how-card tile tile-tall art-read tilt">
+          <div class="tile-art" aria-hidden="true">
+            <div class="mini-book mb-a"><span>Chapter One</span></div>
+            <div class="mini-book mb-b"><span>Prologue</span></div>
+          </div>
+          <div class="tile-body">
+            <span class="tag">Step 01</span>
+            <h3>Read</h3>
+            <p>Every chapter is parsed in reading order: EPUB spine, PDF bookmarks, footnotes stripped and hyphens re-joined.</p>
+          </div>
+        </article>
 
-        currentBookId = data.book_id;
-        availableVoices = data.voices || [];
-        uploadStatus.textContent = `Loaded "${data.filename}" (${data.characters.length} characters detected).`;
+        <!-- banner -->
+        <article class="how-card tile tile-banner">
+          <div class="banner-copy">
+            <h3>Your library, finally performed.</h3>
+            <p>A narrator for the prose and a distinct voice for every character who speaks.</p>
+            <button type="button" class="pill-btn" data-scroll-to="#upload">
+              Start a book <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></i>
+            </button>
+          </div>
+          <div class="banner-books" aria-hidden="true">
+            <div class="cover-css c1"><b>The Lighthouse Keeper</b><small>Novel</small></div>
+            <div class="cover-css c2"><b>Night Train</b><small>Mystery</small></div>
+            <div class="cover-css c3"><b>Salt &amp; Iron</b><small>Saga</small></div>
+          </div>
+        </article>
 
-        if (data.notice) {
-          noticeBanner.textContent = "System Note: Using basic text extraction. For advanced AI character detection, ensure all dependencies are installed.";
-          noticeBanner.style.display = "block";
-        } else {
-          noticeBanner.style.display = "none";
-        }
+        <!-- side column -->
+        <aside class="bento-side">
+          <article class="how-card tile tile-panel">
+            <div class="tile-head"><h3>Browse voices</h3><span class="dots-btn" aria-hidden="true">···</span></div>
+            <div class="voice-avatars" id="voiceAvatars"></div>
+            <button type="button" class="purple-btn" data-scroll-to="#voices">Explore all voices</button>
+          </article>
 
-        renderCharacters(data.characters);
-        charactersCard.classList.remove("hidden");
-        generateCard.classList.remove("hidden");
-      } catch (err) {
-        uploadStatus.textContent = `Upload failed: ${err.message}`;
-      }
-    });
+          <article class="how-card tile tile-panel">
+            <div class="tile-head"><h3>Formats</h3><span class="muted-link">Supported</span></div>
+            <div class="chip-cloud">
+              <span>EPUB</span><span>PDF</span><span>MP3</span><span>Chapters</span>
+              <span>Cover art</span><span>Offline</span><span>Resume</span><span>21 voices</span>
+            </div>
+          </article>
 
-    function renderCharacters(characters) {
-      characterList.innerHTML = "";
-      characters.forEach((charName, idx) => {
-        const row = document.createElement("div");
-        row.className = "character-row";
+          <article class="how-card tile tile-panel">
+            <div class="tile-head"><h3>Menu</h3><span class="dots-btn" aria-hidden="true">···</span></div>
+            <ul class="menu-list">
+              <li><a href="#upload" data-scroll-to="#upload"><i class="mi mi-1">↑</i><span><b>Upload</b><small>EPUB or text PDF</small></span><em>›</em></a></li>
+              <li><a href="#bookCard" data-scroll-to="#bookCard"><i class="mi mi-2">≡</i><span><b>Chapters</b><small>Pick what to narrate</small></span><em>›</em></a></li>
+              <li><a href="#charactersCard" data-scroll-to="#charactersCard"><i class="mi mi-3">☺</i><span><b>Cast</b><small>A voice per character</small></span><em>›</em></a></li>
+              <li><a href="#generateCard" data-scroll-to="#generateCard"><i class="mi mi-4">▶</i><span><b>Render</b><small>Download the MP3</small></span><em>›</em></a></li>
+            </ul>
+          </article>
+        </aside>
 
-        const nameEl = document.createElement("div");
-        nameEl.className = "character-name";
-        nameEl.textContent = charName;
+        <!-- genre-style cards -->
+        <article class="how-card tile tile-mid art-cast tilt">
+          <div class="tile-art" aria-hidden="true"><div class="faces"><i></i><i></i><i></i></div></div>
+          <div class="tile-body">
+            <span class="tag">Step 02</span>
+            <h3>Cast</h3>
+            <p>Dialogue tags reveal who's talking. Audition each voice with a real line from the book.</p>
+            <button type="button" class="add-btn" data-scroll-to="#upload">+ Add</button>
+          </div>
+        </article>
 
-        const controls = document.createElement("div");
-        controls.className = "character-controls";
+        <article class="how-card tile tile-tall2 art-render tilt">
+          <div class="tile-art" aria-hidden="true"><div class="moon"></div><div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="tile-body">
+            <span class="tag">Step 03</span>
+            <h3>Render</h3>
+            <p>Narrated on your CPU, cached chapter by chapter so you can stop and resume, then packed into a single MP3.</p>
+          </div>
+        </article>
 
-        const select = document.createElement("select");
-        select.dataset.character = charName;
-        availableVoices.forEach((v, vIdx) => {
-          const opt = document.createElement("option");
-          opt.value = v.id;
-          opt.textContent = v.name;
-          if (vIdx === idx % availableVoices.length) opt.selected = true;
-          select.appendChild(opt);
-        });
+        <article class="how-card tile tile-quote">
+          <span class="quote-mark">“</span>
+          <p>Every character finally sounds like themselves, and nothing ever leaves your computer.</p>
+          <small>Kenkui Studio</small>
+        </article>
+      </div>
+    </section>
 
-        const previewBtn = document.createElement("button");
-        previewBtn.type = "button";
-        previewBtn.className = "btn btn-secondary";
-        previewBtn.innerHTML = `
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-          </svg>
-          Preview
-        `;
-        previewBtn.addEventListener("click", () => previewVoice(charName, select.value));
+    <!-- Voice shelf -->
+    <section class="voices" id="voices">
+      <div class="voices-left">
+        <h2 class="voices-title split-reveal">21 voices. Every character gets one.</h2>
+        <p>Warm narrators, gravelly villains, bright young leads. Pick a voice for each speaker in step 03 and preview it before you render.</p>
+      </div>
+      <div class="voices-right">
+        <div class="shelf-pages" aria-hidden="true"><b>1</b><span>2</span><span>3</span><span>4</span></div>
+        <ul class="voice-list" id="marqueeTrack"></ul>
+        <div class="float-book" id="floatBook" aria-hidden="true"><b id="floatName">Alba</b><small>Kenkui voice</small></div>
+      </div>
+    </section>
 
-        controls.appendChild(select);
-        controls.appendChild(previewBtn);
-        row.appendChild(nameEl);
-        row.appendChild(controls);
-        characterList.appendChild(row);
-      });
-    }
+    <!-- Studio -->
+    <div class="studio">
+      <!-- 01 Upload -->
+      <section class="panel" id="upload">
+        <header class="panel-head">
+          <span class="panel-num">01</span>
+          <div>
+            <h2 class="panel-title">Upload your book</h2>
+            <p class="panel-sub">EPUB works best. Text-based PDFs work too. Scanned PDFs need OCR first.</p>
+          </div>
+        </header>
 
-    async function previewVoice(character, voiceId) {
-      previewStatus.textContent = `Synthesizing preview for ${character} (${voiceId})...`;
-      try {
-        const res = await fetch("/api/preview", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ character, voice: voiceId }),
-        });
-        if (!res.ok) {
-          previewStatus.textContent = "Preview failed.";
-          return;
-        }
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        previewAudio.src = url;
-        previewAudio.classList.remove("hidden");
-        await previewAudio.play().catch(() => {});
-        previewStatus.textContent = `Playing preview for ${character} using voice "${voiceId}".`;
-      } catch (err) {
-        previewStatus.textContent = `Preview error: ${err.message}`;
-      }
-    }
+        <div class="dropzone" id="uploadArea" tabindex="0" role="button" aria-label="Upload an EPUB or PDF">
+          <div class="dropzone-border" aria-hidden="true"></div>
+          <input type="file" id="fileInput" accept=".epub,.pdf" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M24 32V10M15 19l9-9 9 9" /><path d="M8 30v6a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-6" /></svg>
+          </div>
+          <h3 class="dropzone-title">Drop your manuscript here</h3>
+          <p class="dropzone-sub">.epub or .pdf, up to 200 MB</p>
+          <button type="button" class="btn btn-light magnetic" id="chooseBtn"><span>Choose file</span></button>
+          <div class="dropzone-loading" id="uploadLoading" aria-hidden="true">
+            <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+            <span>Reading every chapter...</span>
+          </div>
+        </div>
+        <div class="status" id="uploadStatus" aria-live="polite">No manuscript loaded.</div>
 
-    generateBtn.addEventListener("click", async () => {
-      if (!currentBookId) return;
-      generateBtn.disabled = true;
-      generateStatus.textContent = "Generating M4B audiobook...";
-      downloadBox.style.display = "none";
+        <div class="book-summary hidden" id="bookSummary">
+          <div class="cover" id="coverBox"><span id="coverFallback"></span></div>
+          <div class="book-summary-body">
+            <span class="tag">Now casting</span>
+            <h3 id="summaryTitle"></h3>
+            <p id="summaryAuthor"></p>
+            <div class="chips" id="summaryChips"></div>
+          </div>
+        </div>
+      </section>
 
-      const voiceMap = {};
-      characterList.querySelectorAll("select").forEach((sel) => {
-        voiceMap[sel.dataset.character] = sel.value;
-      });
+      <!-- 02 Chapters -->
+      <section class="panel hidden" id="bookCard">
+        <header class="panel-head">
+          <span class="panel-num">02</span>
+          <div>
+            <h2 class="panel-title">Shape the edition</h2>
+            <p class="panel-sub">Fix the metadata and choose which chapters to narrate. Try one chapter first to hear the cast.</p>
+          </div>
+        </header>
+        <div class="notice" id="noticeBanner" role="note"></div>
+        <div class="field-grid">
+          <label class="field"><span>Title</span><input type="text" id="titleInput" autocomplete="off" /></label>
+          <label class="field"><span>Author</span><input type="text" id="authorInput" autocomplete="off" /></label>
+        </div>
+        <div class="chapter-head">
+          <span id="chapterSummary"></span>
+          <div class="seg">
+            <button type="button" id="selectAll">All</button>
+            <button type="button" id="selectFirst">First only</button>
+            <button type="button" id="selectNone">None</button>
+          </div>
+        </div>
+        <div class="chapter-list" id="chapterList" data-lenis-prevent></div>
+      </section>
 
-      try {
-        const res = await fetch("/api/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ book_id: currentBookId, voice_map: voiceMap }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          generateStatus.textContent = `Error: ${data.error || "Generation failed"}`;
-          return;
-        }
-        generateStatus.textContent = data.message || "Audiobook generated.";
-        downloadLink.href = data.download_url;
-        downloadLink.download = data.filename;
-        downloadLink.textContent = `Download ${data.filename}`;
-        downloadBox.style.display = "flex";
-      } catch (err) {
-        generateStatus.textContent = `Generation error: ${err.message}`;
-      } finally {
-        generateBtn.disabled = false;
-      }
-    });
-  </script>
+      <!-- 03 Cast -->
+      <section class="panel hidden" id="charactersCard">
+        <header class="panel-head">
+          <span class="panel-num">03</span>
+          <div>
+            <h2 class="panel-title">Cast the voices</h2>
+            <p class="panel-sub">Each speaker gets a voice. Previews read a real line from the book.</p>
+          </div>
+        </header>
+        <div class="cast-grid" id="characterList"></div>
+        <div class="status" id="previewStatus" aria-live="polite"></div>
+      </section>
+
+      <!-- 04 Render -->
+      <section class="panel panel-render hidden" id="generateCard">
+        <header class="panel-head">
+          <span class="panel-num">04</span>
+          <div>
+            <h2 class="panel-title">Render the audiobook</h2>
+            <p class="panel-sub">Finished chapters are cached, so a cancelled run picks up where it stopped.</p>
+          </div>
+        </header>
+
+        <div class="render">
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#c4b5fd" />
+                  <stop offset="100%" stop-color="#7c5cf0" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="100" cy="100" r="88" />
+              <circle class="ring-fill" id="ringFill" cx="100" cy="100" r="88" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-pct"><span id="ringPct">0</span><small>%</small></div>
+              <div class="ring-label" id="ringLabel">Idle</div>
+            </div>
+            <div class="burst" id="burst" aria-hidden="true"></div>
+          </div>
+
+          <div class="render-side">
+            <div class="live-eq" id="liveEq" aria-hidden="true"></div>
+            <div class="render-meta">
+              <div><span>Chapters</span><b id="metaChapters">-</b></div>
+              <div><span>Est. length</span><b id="metaLength">-</b></div>
+              <div><span>Time left</span><b id="metaEta">-</b></div>
+            </div>
+            <div class="render-actions">
+              <button type="button" class="btn btn-primary btn-lg magnetic" id="generateBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+                <span>Generate audiobook</span>
+              </button>
+              <button type="button" class="btn btn-ghost hidden" id="cancelBtn"><span>Cancel</span></button>
+              <a class="btn btn-light btn-lg download hidden" id="downloadLink" href="#" download>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14" /></svg>
+                <span id="downloadLabel">Download MP3</span>
+              </a>
+            </div>
+            <div class="progress hidden" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="status" id="generateStatus" aria-live="polite">Ready when you are.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-big">KENKUI</div>
+    <div class="footer-row">
+      <span>Voices by Kyutai Pocket TTS · runs fully offline</span>
+      <a href="#top" data-scroll-to="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- Floating preview player -->
+  <div class="player" id="player" aria-live="polite">
+    <button type="button" class="player-toggle" id="playerToggle" aria-label="Play or pause preview">
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" /></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+    </button>
+    <div class="player-info">
+      <span class="player-role" id="playerRole">Preview</span>
+      <span class="player-voice" id="playerVoice"></span>
+    </div>
+    <canvas class="player-viz" id="playerViz" width="360" height="56"></canvas>
+    <button type="button" class="player-close" id="playerClose" aria-label="Close player">×</button>
+    <div class="player-progress"><i id="playerProgress"></i></div>
+    <audio id="previewAudio" preload="auto"></audio>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="/vendor/gsap.min.js"></script>
+  <script src="/vendor/ScrollTrigger.min.js"></script>
+  <script src="/vendor/SplitText.min.js"></script>
+  <script src="/vendor/lenis.min.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
