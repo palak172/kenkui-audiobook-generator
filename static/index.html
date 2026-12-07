@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kenkui Audiobook Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warn-bg: #451a03;
+      --warn-border: #d97706;
+      --warn-text: #fde68a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    header h1 { font-size: 1.75rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 1rem; }
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .upload-area:hover { border-color: var(--accent); }
+    .upload-area input[type="file"] { display: none; }
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #475569; }
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+    .character-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .character-row:last-child { border-bottom: none; }
+    .character-name { font-weight: 600; min-width: 140px; }
+    .character-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.9rem;
+    }
+    .status { font-size: 0.9rem; color: var(--muted); margin-top: 0.75rem; }
+    .download-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #052e16;
+      border: 1px solid var(--success);
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .download-box a {
+      color: #86efac;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .download-box a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Kenkui Audiobook Studio</h1>
+      <p>Upload an EPUB or PDF, assign voices to detected characters, and generate a local M4B audiobook.</p>
+    </header>
+
+    <!-- 1. File Upload Area -->
+    <section class="card">
+      <h2>1. Upload Book</h2>
+      <div class="upload-area" id="uploadArea">
+        <p style="margin-bottom: 0.75rem;">Click to select an <strong>.epub</strong> or <strong>.pdf</strong> file</p>
+        <input type="file" id="fileInput" accept=".epub,.pdf" />
+        <button type="button" class="btn" id="chooseBtn">Choose File</button>
+      </div>
+      <div class="status" id="uploadStatus">No file uploaded yet.</div>
+    </section>
+
+    <!-- 2. Character List & Voice Assignment -->
+    <section class="card hidden" id="charactersCard">
+      <h2>2. Assign Character Voices</h2>
+      <div class="notice" id="noticeBanner"></div>
+      <div id="characterList"></div>
+      <div class="status" id="previewStatus"></div>
+      <audio id="previewAudio" class="hidden" controls style="width: 100%; margin-top: 0.75rem;"></audio>
+    </section>
+
+    <!-- 3. Generate & Download -->
+    <section class="card hidden" id="generateCard">
+      <h2>3. Generate Audiobook</h2>
+      <button type="button" class="btn" id="generateBtn">Generate Audiobook (.m4b)</button>
+      <div class="status" id="generateStatus"></div>
+      <div class="download-box" id="downloadBox">
+        <span id="downloadLabel">Your audiobook is ready:</span>
+        <a id="downloadLink" href="#" download>Download M4B</a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentBookId = null;
+    let availableVoices = [];
+
+    const fileInput = document.getElementById("fileInput");
+    const chooseBtn = document.getElementById("chooseBtn");
+    const uploadArea = document.getElementById("uploadArea");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const charactersCard = document.getElementById("charactersCard");
+    const noticeBanner = document.getElementById("noticeBanner");
+    const characterList = document.getElementById("characterList");
+    const previewStatus = document.getElementById("previewStatus");
+    const previewAudio = document.getElementById("previewAudio");
+    const generateCard = document.getElementById("generateCard");
+    const generateBtn = document.getElementById("generateBtn");
+    const generateStatus = document.getElementById("generateStatus");
+    const downloadBox = document.getElementById("downloadBox");
+    const downloadLink = document.getElementById("downloadLink");
+
+    chooseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+    uploadArea.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      uploadStatus.textContent = `Uploading and analyzing "${file.name}"...`;
+      downloadBox.style.display = "none";
+      generateStatus.textContent = "";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          uploadStatus.textContent = `Error: ${data.error || "Upload failed"}`;
+          return;
+        }
+
+        currentBookId = data.book_id;
+        availableVoices = data.voices || [];
+        uploadStatus.textContent = `Loaded "${data.filename}" (${data.characters.length} characters detected).`;
+
+        if (data.notice) {
+          noticeBanner.textContent = data.notice;
+          noticeBanner.style.display = "block";
+        } else {
+          noticeBanner.style.display = "none";
+        }
+
+        renderCharacters(data.characters);
+        charactersCard.classList.remove("hidden");
+        generateCard.classList.remove("hidden");
+      } catch (err) {
+        uploadStatus.textContent = `Upload failed: ${err.message}`;
+      }
+    });
+
+    function renderCharacters(characters) {
+      characterList.innerHTML = "";
+      characters.forEach((charName, idx) => {
+        const row = document.createElement("div");
+        row.className = "character-row";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "character-name";
+        nameEl.textContent = charName;
+
+        const controls = document.createElement("div");
+        controls.className = "character-controls";
+
+        const select = document.createElement("select");
+        select.dataset.character = charName;
+        availableVoices.forEach((v, vIdx) => {
+          const opt = document.createElement("option");
+          opt.value = v.id;
+          opt.textContent = v.name;
+          if (vIdx === idx % availableVoices.length) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        const previewBtn = document.createElement("button");
+        previewBtn.type = "button";
+        previewBtn.className = "btn btn-secondary";
+        previewBtn.textContent = "Preview";
+        previewBtn.addEventListener("click", () => previewVoice(charName, select.value));
+
+        controls.appendChild(select);
+        controls.appendChild(previewBtn);
+        row.appendChild(nameEl);
+        row.appendChild(controls);
+        characterList.appendChild(row);
+      });
+    }
+
+    async function previewVoice(character, voiceId) {
+      previewStatus.textContent = `Synthesizing preview for ${character} (${voiceId})...`;
+      try {
+        const res = await fetch("/api/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ character, voice: voiceId }),
+        });
+        if (!res.ok) {
+          previewStatus.textContent = "Preview failed.";
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        previewAudio.src = url;
+        previewAudio.classList.remove("hidden");
+        await previewAudio.play().catch(() => {});
+        previewStatus.textContent = `Playing preview for ${character} using voice "${voiceId}".`;
+      } catch (err) {
+        previewStatus.textContent = `Preview error: ${err.message}`;
+      }
+    }
+
+    generateBtn.addEventListener("click", async () => {
+      if (!currentBookId) return;
+      generateBtn.disabled = true;
+      generateStatus.textContent = "Generating M4B audiobook...";
+      downloadBox.style.display = "none";
+
+      const voiceMap = {};
+      characterList.querySelectorAll("select").forEach((sel) => {
+        voiceMap[sel.dataset.character] = sel.value;
+      });
+
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ book_id: currentBookId, voice_map: voiceMap }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          generateStatus.textContent = `Error: ${data.error || "Generation failed"}`;
+          return;
+        }
+        generateStatus.textContent = data.message || "Audiobook generated.";
+        downloadLink.href = data.download_url;
+        downloadLink.download = data.filename;
+        downloadLink.textContent = `Download ${data.filename}`;
+        downloadBox.style.display = "flex";
+      } catch (err) {
+        generateStatus.textContent = `Generation error: ${err.message}`;
+      } finally {
+        generateBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
