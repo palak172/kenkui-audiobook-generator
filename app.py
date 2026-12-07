@@ -1,5 +1,5 @@
+from collections import Counter
 import io
-import json
 import os
 import re
 import tempfile
@@ -8,7 +8,6 @@ import wave
 from pathlib import Path
 
 import numpy as np
-import requests
 from bs4 import BeautifulSoup
 from ebooklib import epub
 import ebooklib
@@ -60,14 +59,11 @@ def extract_epub_chapters(file_path: Path, max_chapters: int = 3) -> list[str]:
     return chapters
 
 
-GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-
-
 def extract_pdf_pages(file_path: Path, max_pages: int = 3) -> list[str]:
     """Extract plain text from the first `max_pages` pages of a PDF."""
     reader = PdfReader(str(file_path))
+    if reader.is_encrypted:
+        reader.decrypt("")
     pages = []
     for page in reader.pages[:max_pages]:
         text = page.extract_text() or ""
@@ -76,46 +72,50 @@ def extract_pdf_pages(file_path: Path, max_pages: int = 3) -> list[str]:
     return pages
 
 
-def extract_characters_with_llm(texts: list[str]) -> list[str]:
-    """Send extracted text to Groq LLM API to extract top 3-5 main character names."""
-    combined = "\n\n".join(texts)[:8000]
-    if not combined.strip():
-        raise ValueError("No text extracted from document.")
+def local_extract_characters(text: str) -> list[str]:
+    """
+    100% offline character extraction:
+    1. Try spaCy en_core_web_sm PERSON entities.
+    2. Fall back to regex for capitalized words > 3 letters (excluding common stopwords).
+    3. Return ['Narrator'] + top 5 most frequent names, or ['Narrator', 'Author'] if none found.
+    """
+    stopwords = {
+        "The", "And", "But", "This", "That", "With", "From", "Into", "Then",
+        "There", "Here", "When", "Where", "What", "Which", "While", "After",
+        "Before", "About", "Above", "Below", "Under", "Over", "Again", "Could",
+        "Would", "Should", "Their", "They", "Them", "These", "Those", "Your",
+        "Have", "Were", "Been", "Being", "Some", "Such", "Only", "Other",
+        "Chapter", "Page", "Book", "Part", "Section", "Title", "Author",
+    }
 
-    prompt = (
-        "Extract a list of the top 3-5 main character names from this text. "
-        'Return ONLY a JSON array of strings, like ["Harry", "Ron", "Hermione"]. '
-        f"Here is the text:\n\n{combined}"
-    )
+    counts = Counter()
 
-    resp = requests.post(
-        GROQ_API_URL,
-        headers={
-            "Authorization": f"Bearer {GROQ_API_KEY}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "model": "llama-3.1-8b-instant",
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.1,
-        },
-        timeout=30,
-    )
-    resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"].strip()
+    # 1. Try spaCy PERSON entities
+    try:
+        import spacy
+        nlp = spacy.load("en_core_web_sm")
+        doc = nlp(text[:10000])
+        for ent in doc.ents:
+            if ent.label_ == "PERSON":
+                name = ent.text.strip()
+                if len(name) > 2 and name not in stopwords:
+                    counts[name] += 1
+    except Exception:
+        pass
 
-    # Strip markdown code fences if present
-    if content.startswith("```"):
-        content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.DOTALL).strip()
+    # 2. Regex fallback if spaCy is unavailable or found nothing
+    if not counts:
+        for word in re.findall(r"\b[A-Z][a-z]{3,}\b", text):
+            if word not in stopwords:
+                counts[word] += 1
 
-    names = json.loads(content)
-    if not isinstance(names, list) or not names:
-        raise ValueError("LLM did not return a non-empty JSON array.")
+    top_names = [name for name, _ in counts.most_common(5)]
+    if not top_names:
+        return ["Narrator", "Author"]
 
-    cleaned = [str(n).strip() for n in names if str(n).strip()][:5]
-    if "Narrator" not in cleaned:
-        cleaned.insert(0, "Narrator")
-    return cleaned
+    if "Narrator" not in top_names:
+        return ["Narrator"] + top_names
+    return top_names
 
 
 def infer_characters_from_text(texts: list[str]) -> list[str]:
@@ -188,21 +188,23 @@ def upload_book():
     is_pdf = ext == ".pdf"
     notice = "PDF support is experimental." if is_pdf else ""
 
+    extracted_text = ""
     try:
         if is_pdf:
             texts = extract_pdf_pages(saved_path, max_pages=3)
         else:
             texts = extract_epub_chapters(saved_path, max_chapters=3)
+        extracted_text = "\n\n".join(texts)
+    except Exception:
+        extracted_text = ""
+
+    if not extracted_text.strip():
         try:
-            characters = extract_characters_with_llm(texts)
-        except Exception as llm_exc:
-            characters = infer_characters_from_text(texts)
-            notice = (
-                f"{notice} (LLM extraction fallback: {llm_exc})".strip()
-            )
-    except Exception as exc:
-        characters = ["Narrator", "Alice", "Bob"]
-        notice = f"Used placeholder characters (parse warning: {exc})"
+            extracted_text = saved_path.read_text(encoding="utf-8", errors="ignore")[:5000]
+        except Exception:
+            extracted_text = ""
+
+    characters = local_extract_characters(extracted_text)
 
     BOOKS[book_id] = {
         "id": book_id,
@@ -252,7 +254,7 @@ def generate_audiobook():
 
     book_info = BOOKS[book_id]
     book_dir = TEMP_DIR / book_id
-    out_filename = Path(book_info["filename"]).stem + ".m4b"
+    out_filename = f"{Path(book_info['filename']).stem}_audiobook.m4b"
     out_path = book_dir / out_filename
 
     kenkui_mod = _try_import_kenkui()
